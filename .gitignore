@@ -1,0 +1,8 @@
+build/
+*.smx
+*.log
+*.csv
+.env
+*password*
+__pycache__/
+backup*/
