@@ -5,7 +5,7 @@
 #include <cstrike>
 #include <sdkhooks>
 
-public Plugin myinfo = {name="CSS Local Halftime", author="Codex", description="12 round halftime, preserving clients and scores", version="1.2.0"};
+public Plugin myinfo = {name="CSS Local Halftime", author="Codex", description="12 round halftime, preserving clients and scores", version="1.4.0"};
 ConVar enabled, halfRounds;
 int rounds, savedT, savedCT;
 bool swapped, pending, ended;

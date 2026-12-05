@@ -1,27 +1,20 @@
 # CSS Local Halftime & Approx Rating
 
-Counter-Strike: Source / SourceMod 本地 BOT 房插件，版本 1.2.0。
+CSS 本地 BOT 房 SourceMod 插件，版本 1.4.0。
 
-- 12 回合换边，保留客户端、BOT 身份、个人战绩和队伍分数。
-- 一方达到13分时，输出上半场、下半场、全场近似Rating、K/D、ADR、KAST；聊天 `!rating` 或控制台 `sm_rating` 重看。
-- 禁用本地房间的胜场/回合/时间自动换图限制，13分后仍留在当前地图；评分冻结，显式重开比赛或换图重置。
-- 装备差距修正击杀和多杀分项，保留原始数据。完整公式见 [ALGORITHM.md](ALGORITHM.md)。
+- 12 回合换边，保留身份、个人战绩和队伍分数。
+- 一队到 13 分输出上下半场及全场评分、K/D、ADR、KAST 与模型输入，两秒后返回菜单。结果在控制台查看。
+- 按 Antigravity 2026-12-05 联合 251 图报告的二次模型计算，经济与 Swing 使用本地估算。见 [ALGORITHM.md](ALGORITHM.md)。
 
-## 构建与安装
+## 构建安装
 
-需要已有 SourceMod 1.12、SDKTools、SDKHooks、CS:Source 扩展及其 gamedata。用 SourceMod 自带编译器：
+需要 SourceMod 1.12、SDKTools、SDKHooks、CS:Source 扩展与 gamedata。
 
-```powershell
-New-Item -ItemType Directory -Force build
-& '路径/spcomp64.exe' src/css_halftime.sp '-obuild/css_halftime.smx'
-```
+    New-Item -ItemType Directory -Force build
+    & '路径/spcomp64.exe' src/css_halftime.sp '-obuild/css_halftime.smx'
 
-将生成的 `css_halftime.smx` 复制到游戏 `cstrike/addons/sourcemod/plugins/`，Steam 启动项加入 `-insecure`，重启游戏后建立本地BOT房。首次运行生成 `cfg/sourcemod/css_halftime.cfg`。需要从新地图或新比赛开始采集，无法恢复载入之前的数据。
+SMX 放入游戏 cstrike/addons/sourcemod/plugins/，Steam 启动项加入 -insecure。重启建立本地 BOT 房，从新比赛开始采集。配置生成在 cfg/sourcemod/css_halftime.cfg。
 
-## 状态与限制
+比赛中控制台 sm_rating 或聊天 !rating 查看已结算数据。CSV 输出到 addons/sourcemod/logs/local-rating-时间.csv。返回菜单后查看已打印的控制台文本。
 
-这是独立公开公式，非HLTV/Faceit/完美/5E官方算法，未用职业比赛数据拟合；没有Round Swing胜率模型。装备快照回退有约0.1秒采样间隔。普通100HP且无复活/治疗的回合口径；仅启用于listen server。
-
-已做受控游戏测试：中场12/1/13分段统计、13分结算、保留当前地图、伤害40+60截断、AWP对无甲默认手枪约0.45击杀点。尚未完整人工实战验收及平台评分误差校准。
-
-CSV输出到游戏 `addons/sourcemod/logs/local-rating-时间.csv`，包含客户端serial而非永久Steam身份。仓库只发布源码及说明，不包含用户统计、凭据、游戏资源或第三方运行库。
+适用普通 100HP、无治疗复活的回合。职业拟合精度由报告作者提供，本地评分受代理输入限制。
