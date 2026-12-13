@@ -4,9 +4,9 @@
 
 **打一场有上下半场的本地 BOT 比赛，把战绩带到换边后，再看完整比赛的评分。**
 
-![Version](https://img.shields.io/badge/version-1.4.0-527e61)
+![Version](https://img.shields.io/badge/version-1.5.5-527e61)
 ![Game](https://img.shields.io/badge/game-CS%3ASource-384a5c)
-![Model](https://img.shields.io/badge/rating-Eco6%20Poly2-d59b38)
+![Model](https://img.shields.io/badge/rating-Entry-d59b38)
 
 [能做什么](#能做什么) · [开始游戏](#开始游戏) · [评分怎么算](#评分怎么算) · [编译安装](#编译安装)
 
@@ -16,7 +16,7 @@
 
 给 **Counter-Strike: Source 本地 BOT 房**使用的 SourceMod 插件。打完 12 个有效回合自动换边，保留原队伍成员和战绩；一队先到 13 分后，输出上半场、下半场及全场数据，再返回菜单。
 
-> 当前版本 **1.4.0**。评分采用 Antigravity 2026-12-05 报告推荐的 **联合 251 图 Eco-6 Poly2 拟合模型**。经济修正与回合胜率变化使用 CSS 本地估算，具体口径公开在 [算法说明](ALGORITHM.md)。
+> 当前版本 **1.5.5**。总分采用 **Entry** 拟合；击杀、伤害和 Swing 会考虑明确的 anti-eco（装备明显占优打弱装）情形。它是 CS:S 的本地近似评分，不是 HLTV 官方 Rating 3.0。见[算法说明](ALGORITHM.md)。
 
 ## 能做什么
 
@@ -24,7 +24,7 @@
 - **保留原班队友** — 真人与 BOT 的身份、名字、击杀、死亡和 MVP 在换边后保留。
 - **上半场、下半场、全场三段评分** — 同时展示回合数、K/D、ADR、KAST 和模型输入。
 - **考虑装备差距** — 用双方携带的枪械与护甲估算经济权重，优势装备击杀弱装备对手时降低相关贡献。
-- **记录多杀与局势变化** — 至少两杀的回合计入 MK，同时按击杀前后存活人数估算 Swing。
+- **记录多杀与局势变化** — 至少两杀的回合计入 MK，按击杀前后的局势估算 Swing。
 - **13 分结束比赛** — 输出结果，等待两秒让控制台消息送达后返回菜单。
 - **保存 CSV** — 写出每位参赛者三段统计，方便复核公式和分析数据。
 
@@ -67,38 +67,17 @@ flowchart LR
 | KAST | 有击杀、助攻、存活或被队友交易的回合比例 |
 | eK、eD、eADR、eKAST | 装备权重修正后的模型输入 |
 | MK | 至少两杀的回合数 |
-| SwingProxy | 击杀前后的人数局势变化，按回合平均 |
+| Swing | 击杀前后的胜率变化贡献，按回合平均 |
 
-评分面板只计算已结算回合。全场评分会合并两半场的输入再计算，二次模型下可能与两个半场评分的加权平均不同。
+评分面板只计算已结算回合。全场评分会合并两半场的输入再计算，由于评分是非线性的，结果可能与两个半场评分的加权平均不同。
 
 ## 评分怎么算
 
-先用六项输入计算基准分，再做一次二次映射：
+Entry 用六项输入计算总分：经济修正击杀率、死亡率、每回合伤害、KAST、多杀回合比例和 Swing。所有玩家共用同一套公式。全场先合并两半场的累计量再算分；零回合显示 N/A，打完一回合开始照常显示，没有短局门槛或最高分封顶。
 
-~~~text
-z = 0.586072 × eK/R − 0.361260 × eD/R + 0.005163 × eADR
-    + 0.002190 × eKAST − 0.040099 × MK/R + 0.044114 × Swing + 0.417709
+严格 anti-eco 由 5v5 冻结结束时的装备判定，不把手枪后的第二局一律算作 anti-eco。装备明显占优时，顺风击杀弱枪的击杀点和有效伤害权重下降；Swing 仍看局面，救回濒临输掉的回合可以有较高贡献。手枪局不套用严格 anti-eco 修正。
 
-Rating = 0.235157 + 0.618918 × z + 0.136823 × z²
-~~~
-
-eKAST 与 Swing 按百分数数值代入，例如 **65.7** 和 **8.35**。MK 每个多杀回合最多计一次。模型中的负 MK 系数按报告保留，多杀还会通过击杀、伤害和 Swing 影响总分。
-
-**一个可复算的样例**：28 回合，eK=22、eD=20、eADR=88.6、eKAST=65.7、MK=8、Swing=8.35，模型结果约为 **1.552900**。
-
-### 本地数据怎么估算
-
-| 输入 | 本地实现 |
-|---|---|
-| 经济权重 | 按双方最强持有枪械、护甲和头盔分级 |
-| 经济伤害 | 每次有效生命伤害乘对应装备权重 |
-| 经济 KAST | 结合击杀、40 伤害助攻、存活与五秒交易窗口 |
-| SwingProxy | 以双方存活人数的变化估算胜率变化 |
-| 多杀 | 每回合达到两杀及以上时计一次 |
-
-经济与 Swing 的本地代理会影响评分。SwingProxy 目前没有地图、位置、包状态、剩余时间、拆弹器和助攻分摊特征。报告作者给出的职业样本拟合精度，需要对应的输入数据才能成立。
-
-[阅读完整算法、单位和 CSV 字段说明](ALGORITHM.md)
+[阅读完整算法、输入单位和 CSV 字段说明](ALGORITHM.md)
 
 ## 编译安装
 
@@ -131,6 +110,10 @@ cstrike/
 | <code>sm_halftime_status</code> | 检查回合数、换边状态与队伍分数 | — |
 | <code>sm_local_halftime</code> | 启用本地换边插件 | 1 |
 | <code>sm_local_halftime_rounds</code> | 设置上半场回合数 | 12 |
+| <code>sm_local_rating_fitted_economy</code> | 使用拟合的个人经济权重，下回合生效 | 1 |
+| <code>sm_local_rating_context_swing</code> | 使用含地图和局势的 Swing，下回合生效 | 1 |
+| <code>sm_local_rating_anti_eco</code> | 启用严格 anti-eco 击杀、伤害修正（依赖拟合经济权重） | 1 |
+| <code>sm_local_rating_gear_swing</code> | 启用严格 anti-eco 装备感知 Swing（依赖局势 Swing） | 1 |
 
 当前版本以 **先得 13 分**触发赛后结算。
 
@@ -147,25 +130,14 @@ cstrike/addons/sourcemod/logs/
 
 ## 验证记录
 
-| 检查 | 已记录结果 |
-|---|---|
-| 模型样例 | SourcePawn 得到 1.552900，与报告公式对应 |
-| 实体伤害 | 正常装备下记录一次击杀、一次死亡和 100 有效生命伤害 |
-| 12 回合换边 | 十个客户端身份、名字、战绩和 MVP 保留，8∶4 随原队伍变成 4∶8 |
-| 13 分结算 | 生成十名参赛者共 30 行 CSV，三段回合数为 12 / 5 / 17 |
-| CSV 重算 | 30 条评分均在四位小数输出精度内 |
-| 结束比赛 | 日志记录最终评分与返回菜单回调 |
-
-上述换边与结算检查使用测试工具控制回合胜负。普通 100HP、无治疗复活的回合是当前统计口径，持续实战表现仍需结合游戏记录检查。
-
-[查看完整验证说明](VALIDATION.md)
+1.5.5 通过 SourcePawn 1.12.0.7264 编译。离线运行编译后的评分函数，839 条输入的两位小数均与冻结的 Python Entry 模型一致；23 个模拟事件场景中的经济与 Swing 行为与 1.5.4 一致。1.5.5 尚未做 CS:S 引擎内对局验收。历史版本的受控验证见[验证说明](VALIDATION.md)。
 
 ## 项目结构
 
 | 文件 | 用途 |
 |---|---|
 | [src/css_halftime.sp](src/css_halftime.sp) | 比赛回合、换边、身份与战绩恢复 |
-| [src/css_halftime_rating.inc](src/css_halftime_rating.inc) | 统计采集、Poly2 评分和结果输出 |
+| [src/css_halftime_rating.inc](src/css_halftime_rating.inc) | 统计采集、Entry 评分和结果输出 |
 | [src/css_rating_economy.inc](src/css_rating_economy.inc) | 装备等级、权重与命中前采样 |
 | [src/css_rating_multikill.inc](src/css_rating_multikill.inc) | 历史多杀累计字段计算 |
 | [ALGORITHM.md](ALGORITHM.md) | 完整公式、输入单位与估算口径 |
@@ -173,7 +145,7 @@ cstrike/addons/sourcemod/logs/
 
 ## 后续完善
 
-- 增强 Swing 的局势特征与助攻贡献分摊。
+- 用 CS:S 实际装备和回合日志验证严格 anti-eco 判定与 Swing。
 - 对照更多本地比赛数据校准经济权重。
 - 继续测试完整比赛中的换边、异常中断与统计一致性。
 

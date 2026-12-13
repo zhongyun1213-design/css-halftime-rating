@@ -1,4 +1,15 @@
-# 1.4.0 validation, 2026-12-05
+# 验证记录
+
+## 1.5.5（2026-12-13）
+
+- SourcePawn 1.12.0.7264 编译通过。
+- 使用编译后的 SMX 在离线 SourcePawn 虚拟机中复算：120 条职业赛输入及 719 条 CS:S 历史有效分段输入。与冻结的 Python Entry 结果最大绝对差约 0.00000101；839/839 条在两位小数一致，838/839 条在四位小数一致。
+- 23 个模拟事件场景的经济权重、Swing 和回退行为与 1.5.4 一致；包括装备优势、落后救局、捡枪、换边、阵容不全和开关。这些场景使用模拟引擎输入，不是游戏内验收。
+- 未运行 1.5.5 的 CS:S 引擎对局。职业赛数据用来做拟合与数值复算，不能证明 CS:S 评分等价于 HLTV。
+
+## 历史版本
+
+### 1.4.0 validation, 2026-12-05
 
 SourceMod 1.12.0.7255 compilation completed. A temporary harness compiled the same rating implementation and ran in a local CSS listen server.
 

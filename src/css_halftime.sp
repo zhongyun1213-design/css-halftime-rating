@@ -5,7 +5,7 @@
 #include <cstrike>
 #include <sdkhooks>
 
-public Plugin myinfo = {name="CSS Local Halftime", author="Codex", description="12 round halftime, preserving clients and scores", version="1.4.0"};
+public Plugin myinfo = {name="CSS Local Halftime", author="Codex", description="12 round halftime, preserving clients and scores", version="1.5.5"};
 ConVar enabled, halfRounds;
 int rounds, savedT, savedCT;
 bool swapped, pending, ended;
@@ -67,7 +67,7 @@ public void EndRound(Event event,const char[] name,bool dontBroadcast)
     int reason=event.GetInt("reason");
     if (reason==15 || reason==16 || (winner!=2 && winner!=3 && reason!=9)) return;
     ended=true;
-    RatingRoundEnd();
+    RatingRoundEnd(winner,reason);
     rounds++;
     LogMessage("Completed round %d, winner=%d reason=%d",rounds,winner,reason);
     CreateTimer(0.1, RatingCheckFinish, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -127,6 +127,7 @@ void Restore()
 public void FreezeEnd(Event event,const char[] name,bool dontBroadcast)
 {
     if(pending) { Restore(); pending=false; RatingRoundStart(); PrintToChatAll("[Halftime] Second half. Team scores follow your original squad."); }
+    SwingFreeze();
 }
 public Action Status(int client,int args)
 {
