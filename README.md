@@ -4,7 +4,7 @@
 
 **打一场有上下半场的本地 BOT 比赛，把战绩带到换边后，再看完整比赛的评分。**
 
-![Version](https://img.shields.io/badge/version-1.5.5-527e61)
+![Version](https://img.shields.io/badge/version-1.6.0-527e61)
 ![Game](https://img.shields.io/badge/game-CS%3ASource-384a5c)
 ![Model](https://img.shields.io/badge/rating-Entry-d59b38)
 
@@ -16,11 +16,14 @@
 
 给 **Counter-Strike: Source 本地 BOT 房**使用的 SourceMod 插件。打完 12 个有效回合自动换边，保留原队伍成员和战绩；一队先到 13 分后，输出上半场、下半场及全场数据，再返回菜单。
 
-> 当前版本 **1.5.5**。总分采用 **Entry** 拟合；击杀、伤害和 Swing 会考虑明确的 anti-eco（装备明显占优打弱装）情形。它是 CS:S 的本地近似评分，不是 HLTV 官方 Rating 3.0。见[算法说明](ALGORITHM.md)。
+> 当前版本 **1.6.0**。总分采用 **Entry** 拟合；击杀、伤害和 Swing 会考虑明确的 anti-eco（装备明显占优打弱装）情形。它是 CS:S 的本地近似评分，不是 HLTV 官方 Rating 3.0。见[算法说明](ALGORITHM.md)。
+
+> **1.6.0 修复**：2026-12-16 的 CS:S 更新之后，SourceMod 的 `CS_GetTeamScore` 返回乱数（实测出现 `T=1103 CT=29159`），插件曾因此在第 1 回合结束后误判 13 分并退回主菜单。1.6.0 起回合胜场由插件自己按 `round_end` 胜者累计，换边快照与 13 分判定都用自数结果；计分板用 SDKTools 的 `SetTeamScore` 写 team 实体 `m_iScore`（运行时查表，不走已失效的 gamedata 偏移），不再调用 `CS_GetTeamScore` / `CS_SetTeamScore`。旧版 1.5.5 源码保留在 [legacy/v1.5.5](legacy/v1.5.5)。
 
 ## 能做什么
 
 - **12 回合自动换边** — T 与 CT 交换阵营，原来的队伍分数跟着队伍走。
+- **自己数回合胜场** — 按 `round_end` 的 winner 累计 T/CT 胜场，13 分判定与换边快照不再依赖 `CS_GetTeamScore`。
 - **保留原班队友** — 真人与 BOT 的身份、名字、击杀、死亡和 MVP 在换边后保留。
 - **上半场、下半场、全场三段评分** — 同时展示回合数、K/D、ADR、KAST 和模型输入。
 - **考虑装备差距** — 用双方携带的枪械与护甲估算经济权重，优势装备击杀弱装备对手时降低相关贡献。
@@ -130,7 +133,9 @@ cstrike/addons/sourcemod/logs/
 
 ## 验证记录
 
-1.5.5 通过 SourcePawn 1.12.0.7264 编译。离线运行编译后的评分函数，839 条输入的两位小数均与冻结的 Python Entry 模型一致；23 个模拟事件场景中的经济与 Swing 行为与 1.5.4 一致。1.5.5 尚未做 CS:S 引擎内对局验收。历史版本的受控验证见[验证说明](VALIDATION.md)。
+1.5.5 通过 SourcePawn 1.12.0.7264 编译。离线运行编译后的评分函数，839 条输入的两位小数均与冻结的 Python Entry 模型一致；23 个模拟事件场景中的经济与 Swing 行为与 1.5.4 一致；1.5.5 尚未做 CS:S 引擎内对局验收。
+
+1.6.0 通过 SourcePawn 1.12.0.7255 编译，并在 CS:S 引擎内（de_mirage_csgo_new，1 真人 + 9 BOT）验证了自数胜场、换边快照与恢复、计分板写入和结算返回菜单。详情见[验证说明](VALIDATION.md)。
 
 ## 项目结构
 
@@ -140,6 +145,7 @@ cstrike/addons/sourcemod/logs/
 | [src/css_halftime_rating.inc](src/css_halftime_rating.inc) | 统计采集、Entry 评分和结果输出 |
 | [src/css_rating_economy.inc](src/css_rating_economy.inc) | 装备等级、权重与命中前采样 |
 | [src/css_rating_multikill.inc](src/css_rating_multikill.inc) | 历史多杀累计字段计算 |
+| [legacy/v1.5.5](legacy/v1.5.5) | 1.5.5 原版源码（使用 `CS_GetTeamScore` 的旧实现） |
 | [ALGORITHM.md](ALGORITHM.md) | 完整公式、输入单位与估算口径 |
 | [VALIDATION.md](VALIDATION.md) | 已完成的受控验证与范围 |
 

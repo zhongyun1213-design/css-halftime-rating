@@ -314,7 +314,7 @@ void RatingShow(int c){
  Panel panel=new Panel();
  panel.SetTitle("Entry Rating · 本地近似评分");
  char line[256];
- PrintToConsole(c,"\n[Rating] Entry Rating | T %d : CT %d",CS_GetTeamScore(2),CS_GetTeamScore(3));
+ PrintToConsole(c,"\n[Rating] Entry Rating | T %d : CT %d",tWins,ctWins);
  for(int half=0;half<3;half++){
   RatingLine(c,half,line,sizeof(line));
   panel.DrawText(line);
@@ -337,7 +337,7 @@ public int RatingPanel(Menu m,MenuAction a,int c,int item){return 0;}
 public Action RatingCommand(int c,int args){if(c>0&&Active())RatingShow(c);return Plugin_Handled;}
 public Action RatingCheckFinish(Handle timer){
  if(!Active()||ratingFinished||!ended||pending)return Plugin_Stop;
- if(CS_GetTeamScore(2)<13&&CS_GetTeamScore(3)<13)return Plugin_Stop;
+ if(tWins<13&&ctWins<13)return Plugin_Stop;
  ratingFinished=true;ratingRoundOpen=false;
  for(int c=1;c<=MaxClients;c++)if(IsClientInGame(c)&&!IsFakeClient(c))RatingShow(c);
  char path[PLATFORM_MAX_PATH],stamp[48];FormatTime(stamp,sizeof(stamp),"%Y%m%d-%H%M%S");BuildPath(Path_SM,path,sizeof(path),"logs/local-rating-%s.csv",stamp);
@@ -345,7 +345,7 @@ public Action RatingCheckFinish(Handle timer){
  for(int c=1;c<=MaxClients;c++)if(IsClientInGame(c)&&ratingSerial[c]==GetClientSerial(c))for(int h=0;h<3;h++){
  int s[RS_Count];for(int j=0;j<RS_Count;j++)s[j]=h<2?ratingStats[c][h][j]:ratingStats[c][0][j]+ratingStats[c][1][j];
  f.WriteLine("%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.3f,%.3f,%.3f,%.2f,%.3f,%d,%.3f",ratingSerial[c],h,s[0],s[1],s[2],s[3],s[4],s[5],s[6],PublishedRating(s),float(s[RS_EcoKills])/1000.0,float(s[RS_EcoMulti])/1000.0,float(s[RS_EcoDeaths])/1000.0,float(s[RS_EcoDamage])/100.0,float(s[RS_EcoKast])/1000.0,s[RS_MultiRounds],float(s[RS_Swing])/1000.0);}delete f;}
- LogMessage("RATING_FINAL T=%d CT=%d report=%s",CS_GetTeamScore(2),CS_GetTeamScore(3),path);
+ LogMessage("RATING_FINAL T=%d CT=%d report=%s",tWins,ctWins,path);
  // Flush the client console messages before closing this listen server.
  CreateTimer(2.0,RatingReturnMenu,_,TIMER_FLAG_NO_MAPCHANGE);
  return Plugin_Stop;
@@ -354,5 +354,4 @@ public Action RatingReturnMenu(Handle timer){
  if(Active()&&ratingFinished){LogMessage("RATING_RETURN_MENU");ServerCommand("disconnect");}
  return Plugin_Stop;
 }
-
 

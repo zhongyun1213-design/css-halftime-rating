@@ -1,5 +1,16 @@
 # 验证记录
 
+## 1.6.0（2026-12-17）
+
+- 背景：2026-12-16 23:53 的 CS:S 更新（Steam buildid 27426680）之后，SourceMod 1.12.0.7255 的 `CS_GetTeamScore` 返回乱数。实测日志：`RATING_FINAL T=1103 CT=29159`，换边快照 `HALFTIME snapshot T=-18346 CT=-20547`。1.5.5 的 `RatingCheckFinish` 据此在首个回合结束后误判 13 分，随后 `ServerCommand("disconnect")` 返回主菜单。
+- 变更：回合胜场改为插件按 `round_end` 的 winner 自己统计（`tWins`/`ctWins`）；13 分判定、换边快照、评分面板和 `RATING_FINAL` 日志都用自数结果；换边后胜场随原班人马交换（T 槽得到原 CT 胜场）。计分板改用 SDKTools 的 `SetTeamScore`（写 team 实体 `m_iScore` 网络属性，运行时查表，不走已失效的 gamedata 偏移）恢复并在每回合结束后校准；不再调用 `CS_GetTeamScore` / `CS_SetTeamScore`。玩家 kills/deaths/MVP 快照与恢复保持不变（`CS_GetMVPCount`/`CS_SetMVPCount` 本次对局无报错）。
+- 引擎内测试（de_mirage_csgo_new，1 真人 + 9 BOT，T 方，本地 listen server）：
+  - 自数与引擎读数一致：`WINS T=... CT=... engineT=... engineCT=...` 每回合两对数相同（例：`T=0 CT=1 engineT=0 engineCT=1`；`T=1 CT=1 engineT=1 engineCT=1`）。
+  - 临时构建（`sm_local_halftime_rounds=1`）验证换边：`HALFTIME snapshot T=0 CT=1` → `RESTORE_ENGINE T=1 CT=0` / `RESTORE T=1 CT=0`（round_start、RequestFrame、freeze_end 三次恢复），比分随原班人马交换正确、无崩溃；下半场后续回合自数与引擎读数继续一致。
+  - 临时构建（结算阈值 2 分）验证结算路径：`WINS T=2 CT=1` → `RATING_FINAL T=2 CT=1` → CSV 写出 → 2 秒后 `RATING_RETURN_MENU`，游戏正常回主菜单。
+  - 正式 1.6.0（默认 12 回合 / 13 分）对局：第 1、2、3 回合均正常记分，`RATING_FINAL` 不再在第 1 回合误触发。
+- 未跑完整 12 回合上半场 + 13 分的整场对局；换边与结算路径通过上述同代码路径的临时构建验证。
+
 ## 1.5.5（2026-12-13）
 
 - SourcePawn 1.12.0.7264 编译通过。
